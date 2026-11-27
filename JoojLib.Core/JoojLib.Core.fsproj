@@ -6,7 +6,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Library.fs" />
+    <Compile Include="Time.fs" />
+    <Compile Include="Plan.fs" />
+    <Compile Include="Script.fs" />
   </ItemGroup>
 
 </Project>
