@@ -19,27 +19,34 @@ let ``timestamp formats ffmpeg time`` () =
     Assert.Equal("00:00:45.500", Timestamp.format [ Sec 45; Ms 500 ])
 
 [<Fact>]
-let ``crop keeps source and sets window`` () =
+let ``crop builds a nested media plan`` () =
     let source = Sources.youtube "https://youtu.be/I-ckfFWC9l0"
-    let cropped = source |> Media.crop [ Sec 45 ] [ Min 1; Sec 19 ]
+    let verse1 = source |> Media.crop [ Sec 45; Ms 703 ] [ Sec 58; Ms 50 ]
+    let split1 = verse1 |> Media.crop [] [ Sec 1; Ms 342 ]
 
-    Assert.Equal(source.Source, cropped.Source)
-    Assert.Equal(Some [ Sec 45 ], cropped.Start)
-    Assert.Equal(Some [ Min 1; Sec 19 ], cropped.End)
+    match split1 with
+    | Crop(from, until, input) ->
+        Assert.Equal<Timestamp>([], from)
+        Assert.Equal<Timestamp>([ Sec 1; Ms 342 ], until)
+        Assert.Equal(verse1, input)
+    | Source _ -> failwith "Expected a crop"
 
 [<Fact>]
-let ``rendered script downloads each source once and trims each clip`` () =
+let ``rendered script materializes nested crops and concatenates the sequence`` () =
     let source = Sources.youtube "https://youtu.be/I-ckfFWC9l0"
-    let clip1 = source |> Media.crop [ Sec 45 ] [ Min 1; Sec 19 ]
-    let clip2 = source |> Media.crop [ Min 2 ] [ Min 3 ]
-    let script = OutputScript.renderVideo "make-narabia.ps1" [ clip1; clip2 ]
+    let verse1 = source |> Media.crop [ Sec 45; Ms 703 ] [ Sec 58; Ms 50 ]
+    let split1 = verse1 |> Media.crop [] [ Sec 1; Ms 342 ]
+    let word1 = verse1 |> Media.crop [ Sec 1; Ms 342 ] [ Sec 4; Ms 24 ]
+    let split2 = verse1 |> Media.crop [ Sec 4; Ms 24 ] [ Sec 4; Ms 858 ]
+    let script = OutputScript.renderVideo "make-narabia.ps1" [ split1; word1; split2; word1 ]
 
-    Assert.Equal(1, countOccurrences "yt-dlp -o" script)
-    Assert.Contains("'https://youtu.be/I-ckfFWC9l0'", script)
-    Assert.Contains("-ss 00:00:45 -to 00:01:19", script)
-    Assert.Contains("-ss 00:02:00 -to 00:03:00", script)
-    Assert.Contains("make-narabia-01.mp4", script)
-    Assert.Contains("make-narabia-02.mp4", script)
+    Assert.Equal(1, countOccurrences "yt-dlp --download-archive" script)
+    Assert.Equal(1, countOccurrences "ffmpeg -y -ss 00:00:45.703 -to 00:00:58.050 -i $src1Path -c copy $clip1" script)
+    Assert.Equal(1, countOccurrences "ffmpeg -y -ss 00:00:00 -to 00:00:01.342 -i $clip1 -c copy $clip2" script)
+    Assert.Equal(1, countOccurrences "ffmpeg -y -ss 00:00:01.342 -to 00:00:04.024 -i $clip1 -c copy $clip3" script)
+    Assert.Equal(1, countOccurrences "ffmpeg -y -ss 00:00:04.024 -to 00:00:04.858 -i $clip1 -c copy $clip4" script)
+    Assert.Equal(2, countOccurrences "\"file '$($clip3.Replace('\\','/'))'\"" script)
+    Assert.Equal(1, countOccurrences "ffmpeg -y -f concat -safe 0 -i $concatList -c:v libx264 -c:a aac (Join-Path $PSScriptRoot 'make-narabia.mp4')" script)
 
 [<Fact>]
 let ``produce video reports file creation failure`` () =

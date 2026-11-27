@@ -6,10 +6,9 @@ type VideoRef =
     { Url: string
       Id: string }
 
-type ClipPlan =
-    { Source: VideoRef
-      Start: Timestamp option
-      End: Timestamp option }
+type MediaPlan =
+    | Source of VideoRef
+    | Crop of from: Timestamp * until: Timestamp * input: MediaPlan
 
 module Sources =
     let private idFromUrl (url: string) =
@@ -22,11 +21,11 @@ module Sources =
 
         if String.IsNullOrWhiteSpace segment then "source" else segment
 
-    let youtube (url: string) : ClipPlan =
-        { Source = { Url = url; Id = idFromUrl url }
-          Start = None
-          End = None }
+    let youtube (url: string) : MediaPlan =
+        Source
+            { Url = url
+              Id = idFromUrl url }
 
 module Media =
-    let crop (from: Timestamp) (until: Timestamp) (clip: ClipPlan) : ClipPlan =
-        { clip with Start = Some from; End = Some until }
+    let crop (from: Timestamp) (until: Timestamp) (input: MediaPlan) : MediaPlan =
+        Crop(from, until, input)
