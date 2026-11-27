@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="JoojLib.Core.Tests/JoojLib.Core.Tests.fsproj" />
   <Project Path="JoojLib.Core/JoojLib.Core.fsproj" />
 </Solution>
