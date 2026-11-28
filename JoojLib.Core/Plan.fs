@@ -29,3 +29,9 @@ module Sources =
 module Media =
     let crop (from: Timestamp) (until: Timestamp) (input: MediaPlan) : MediaPlan =
         Crop(from, until, input)
+
+    let cropList (boundaries: Timestamp list) (input: MediaPlan) : MediaPlan list =
+        if List.length boundaries < 2 then
+            invalidArg (nameof boundaries) "cropList needs at least two boundaries"
+
+        boundaries |> List.pairwise |> List.map (fun (from, until) -> crop from until input)

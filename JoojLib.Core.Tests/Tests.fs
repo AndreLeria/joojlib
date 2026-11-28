@@ -32,6 +32,36 @@ let ``crop builds a nested media plan`` () =
     | Source _ -> failwith "Expected a crop"
 
 [<Fact>]
+let ``crop list builds consecutive windows`` () =
+    let source = Sources.youtube "https://youtu.be/I-ckfFWC9l0"
+    let boundaries = [ []; [ Sec 1; Ms 342 ]; [ Sec 4; Ms 24 ]; [ Sec 4; Ms 858 ] ]
+    let expected: (Timestamp * Timestamp) list =
+        [ [], [ Sec 1; Ms 342 ]
+          [ Sec 1; Ms 342 ], [ Sec 4; Ms 24 ]
+          [ Sec 4; Ms 24 ], [ Sec 4; Ms 858 ] ]
+
+    let crops = source |> Media.cropList boundaries
+    Assert.Equal(expected.Length, crops.Length)
+
+    List.iter2
+        (fun (expectedFrom, expectedUntil) crop ->
+            match crop with
+            | Crop(from, until, input) ->
+                Assert.Equal<Timestamp>(expectedFrom, from)
+                Assert.Equal<Timestamp>(expectedUntil, until)
+                Assert.Equal(source, input)
+            | Source _ -> failwith "Expected a crop")
+        expected
+        crops
+
+[<Fact>]
+let ``crop list rejects fewer than two boundaries`` () =
+    let source = Sources.youtube "https://youtu.be/I-ckfFWC9l0"
+
+    Assert.Throws<ArgumentException>(fun () -> source |> Media.cropList [] |> ignore)
+    |> ignore
+
+[<Fact>]
 let ``rendered script materializes nested crops and concatenates the sequence`` () =
     let source = Sources.youtube "https://youtu.be/I-ckfFWC9l0"
     let verse1 = source |> Media.crop [ Sec 45; Ms 703 ] [ Sec 58; Ms 50 ]

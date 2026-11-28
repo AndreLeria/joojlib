@@ -8,6 +8,8 @@ F# library for a media-processing DSL. `JoojLib.Core` builds an execution plan a
 - All projects target `net11.0`; .NET SDK 11.0.100 is installed (10.0.204 is also present).
 - F# source files are listed explicitly via `<Compile Include="..." />` in each `.fsproj`. New files must be added there in dependency order, or they will not be compiled.
 - `JoojLib.Sample.Narabia` is intentionally local-only: ignored by `.git/info/exclude` (`JoojLib.Sample*`) and absent from the solution. Run it directly with `dotnet run --project JoojLib.Sample.Narabia`. The exclude file is local to this clone, so fresh clones will not inherit it.
+- The user edits `JoojLib.Sample.Narabia/Program.fs` directly and frequently; never overwrite it unless the task requires it.
+- Always warn the user when identifying anti-patterns and bad practices when you can suggest better solutions.
 
 ## Code style
 
